@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>哈顿庄园</title>
+<style>
+:root{
+  --bg-1:#0a0a0a; --bg-2:#121212;
+  --text:#e8e0d0; --text-dim:#9a9080;
+  --gold:#c9a227; --gold-2:#d4af37;
+  --red:#6b1f1f; --line:rgba(201,162,39,.28);
+  --serif:"Noto Serif SC",Georgia,"Songti SC","Times New Roman",serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;margin:0;}
+body{
+  background:radial-gradient(circle at 50% -10%,#171613 0%,var(--bg-1) 55%,#050505 100%);
+  color:var(--text); overflow:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.noise{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;overflow-y:auto;
+  padding:24px 20px calc(24px + env(safe-area-inset-bottom));z-index:1;-webkit-overflow-scrolling:touch;}
+.screen.active{display:flex;animation:fadeUp .45s ease both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+.btn-gold{display:inline-block;padding:12px 34px;margin-top:22px;background:transparent;
+  border:1px solid var(--gold);color:var(--gold);font-family:var(--serif);font-size:15px;
+  letter-spacing:.24em;border-radius:6px;cursor:pointer;transition:.3s;text-indent:.24em;}
+.btn-gold:hover,.btn-gold:active{background:rgba(201,162,39,.12);box-shadow:0 0 20px rgba(201,162,39,.35);color:var(--gold-2);}
+.ghost-btn{background:transparent;border:1px solid rgba(201,162,39,.22);color:var(--text-dim);
+  padding:9px 18px;border-radius:6px;font-size:13px;letter-spacing:.12em;cursor:pointer;transition:.25s;font-family:inherit;}
+.ghost-btn:hover{border-color:var(--gold);color:var(--gold);}
+.ghost-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+#screen-gate{align-items:center;justify-content:center;}
+.gate-box{width:100%;max-width:330px;text-align:center;}
+.gate-title{font-family:var(--serif);font-size:27px;letter-spacing:.42em;text-indent:.42em;color:var(--gold);
+  margin-bottom:12px;text-shadow:0 0 24px rgba(201,162,39,.35);}
+.gate-sub{font-size:11px;letter-spacing:.3em;color:var(--text-dim);margin-bottom:36px;font-family:var(--mono);}
+.gate-input{width:100%;background:rgba(0,0,0,.55);border:1px solid var(--line);color:var(--text);
+  font-family:var(--mono);font-size:22px;letter-spacing:.55em;text-align:center;padding:15px 0 15px .55em;
+  border-radius:8px;outline:none;transition:.3s;}
+.gate-input:focus{border-color:var(--gold);box-shadow:0 0 18px rgba(201,162,39,.25);}
+.gate-err{height:18px;font-size:12px;color:#c05050;letter-spacing:.1em;margin-top:10px;}
+
+#screen-intro{justify-content:center;align-items:center;}
+.intro-inner{width:100%;max-width:560px;margin:auto;padding:10px 0 30px;}
+.intro-title{font-family:var(--serif);font-size:36px;letter-spacing:.32em;text-indent:.32em;text-align:center;
+  color:var(--gold);margin:0 0 14px;text-shadow:0 0 30px rgba(201,162,39,.4);}
+.intro-line{width:90px;height:1px;margin:0 auto 30px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+.intro-quote{font-family:var(--serif);font-size:14.5px;line-height:2.1;color:#d8cfb8;
+  border-left:2px solid rgba(201,162,39,.45);padding-left:16px;margin:0 0 26px;letter-spacing:.03em;}
+.intro-text{font-size:14px;line-height:2.05;color:#c8c0ae;margin:0 0 16px;text-indent:2em;}
+.intro-note{font-size:12.5px;line-height:1.9;color:var(--text-dim);margin:0 0 4px;}
+
+#screen-quiz{padding:14px 18px 8px;}
+.quiz-top{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:4px 0 14px;}
+.progress{flex:1;height:3px;background:rgba(201,162,39,.14);border-radius:2px;overflow:hidden;}
+.progress .bar{height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--red),var(--gold));transition:width .5s ease;}
+.clue-btn{flex:0 0 auto;background:transparent;border:1px solid var(--line);color:var(--gold);
+  font-size:12px;padding:7px 11px;border-radius:5px;letter-spacing:.1em;cursor:pointer;transition:.25s;font-family:inherit;}
+.clue-btn:hover{background:rgba(201,162,39,.12);box-shadow:0 0 14px rgba(201,162,39,.3);}
+.q-wrap{flex:1;overflow-y:auto;padding:2px 2px 12px;-webkit-overflow-scrolling:touch;}
+.q-card{border:1px solid rgba(201,162,39,.16);border-radius:12px;
+  background:linear-gradient(180deg,rgba(22,21,18,.92),rgba(10,10,10,.92));
+  box-shadow:0 0 34px rgba(201,162,39,.07),inset 0 0 40px rgba(0,0,0,.5);
+  padding:20px 17px;animation:fadeUp .4s ease both;}
+.q-text{font-size:14.5px;line-height:2;color:#ddd5c4;white-space:pre-line;margin-bottom:18px;letter-spacing:.01em;}
+.q-extra{margin-bottom:16px;}
+.tl-row{display:flex;gap:10px;font-size:12.5px;line-height:1.9;color:#bdb5a3;padding:5px 0;border-bottom:1px dashed rgba(201,162,39,.12);}
+.tl-row:last-child{border-bottom:none;}
+.tl-time{flex:0 0 52px;font-family:var(--mono);color:var(--gold);font-size:12px;}
+.opt{display:block;width:100%;text-align:left;background:rgba(0,0,0,.5);border:1px solid rgba(201,162,39,.28);
+  color:var(--text);padding:13px 15px;margin-bottom:10px;border-radius:8px;font-size:14px;line-height:1.7;
+  transition:border-color .25s,box-shadow .25s,background .25s,color .25s;cursor:pointer;font-family:inherit;}
+.opt:hover{border-color:var(--gold);box-shadow:0 0 16px rgba(201,162,39,.22);}
+.opt.selected{border-color:var(--gold-2);background:rgba(201,162,39,.17);box-shadow:0 0 22px rgba(201,162,39,.4);color:#fff8e6;}
+.opt .letter{font-family:var(--mono);color:var(--gold);margin-right:9px;font-size:13px;}
+.new-clue-note{display:none;font-size:12px;color:var(--gold);letter-spacing:.06em;margin-top:6px;text-align:center;animation:fadeIn .4s ease both;}
+.new-clue-note.show{display:block;}
+.quiz-bottom{flex:0 0 auto;padding:6px 0 10px;display:flex;justify-content:flex-start;}
+
+.modal{position:fixed;inset:0;z-index:40;display:none;background:rgba(0,0,0,.78);backdrop-filter:blur(4px);padding:24px 18px;}
+.modal.show{display:flex;animation:fadeIn .28s ease both;}
+.modal-box{width:100%;max-width:520px;margin:auto;max-height:100%;display:flex;flex-direction:column;
+  border:1px solid rgba(201,162,39,.4);border-radius:12px;background:linear-gradient(180deg,#141310,#0b0b0a);
+  box-shadow:0 0 40px rgba(201,162,39,.18);}
+.modal-head{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;
+  border-bottom:1px solid rgba(201,162,39,.2);font-family:var(--serif);letter-spacing:.2em;color:var(--gold);font-size:14px;}
+.modal-head button{background:none;border:none;color:var(--text-dim);font-size:20px;line-height:1;cursor:pointer;padding:0 4px;}
+.modal-body{flex:1;overflow-y:auto;padding:16px;font-size:13px;line-height:1.95;color:#cfc7b6;-webkit-overflow-scrolling:touch;}
+.clue-head{font-family:var(--serif);color:var(--gold);letter-spacing:.14em;font-size:13.5px;margin:16px 0 8px;padding-bottom:6px;border-bottom:1px solid rgba(201,162,39,.16);}
+.clue-head:first-child{margin-top:0;}
+.clue-item{padding:4px 0;color:#c4bcaa;}
+.clue-item.is-new{font-style:italic;color:#e9d79a;}
+.clue-gap{height:26px;}
+
+#screen-game{padding:18px 14px;align-items:center;justify-content:center;gap:16px;}
+#gameWrap{position:relative;width:100%;max-width:420px;height:340px;border-radius:18px;overflow:hidden;
+  border:1px solid rgba(201,162,39,.3);background:radial-gradient(circle at 50% 15%,#181510,#080807 75%);
+  box-shadow:0 0 40px rgba(201,162,39,.12),inset 0 0 50px rgba(0,0,0,.6);touch-action:none;}
+#gameCanvas{display:block;width:100%;height:100%;}
+.game-tips{font-size:11.5px;line-height:1.9;color:var(--text-dim);text-align:center;letter-spacing:.08em;font-family:var(--mono);}
+.game-overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);backdrop-filter:blur(3px);padding:16px;}
+.game-overlay.show{display:flex;animation:fadeIn .3s ease both;}
+.game-modal{width:100%;max-width:300px;text-align:center;border:1px solid rgba(201,162,39,.45);border-radius:12px;
+  background:linear-gradient(180deg,#151410,#0a0a09);padding:22px 18px;box-shadow:0 0 34px rgba(201,162,39,.22);}
+.gm-title{font-family:var(--serif);font-size:20px;letter-spacing:.24em;color:var(--gold);margin-bottom:8px;}
+.gm-text{font-size:12.5px;line-height:1.8;color:var(--text-dim);margin-bottom:16px;}
+.gm-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.gm-btns button{background:transparent;border:1px solid var(--gold);color:var(--gold);padding:9px 18px;border-radius:6px;
+  font-size:13px;letter-spacing:.14em;cursor:pointer;transition:.25s;font-family:inherit;}
+.gm-btns button:hover{background:rgba(201,162,39,.15);box-shadow:0 0 16px rgba(201,162,39,.35);}
+
+#screen-result{align-items:center;justify-content:center;}
+.res-inner{width:100%;max-width:520px;margin:auto;text-align:center;padding:20px 0 40px;}
+.res-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.4em;color:var(--text-dim);margin-bottom:16px;}
+.res-title{font-family:var(--serif);font-size:34px;letter-spacing:.26em;text-indent:.26em;color:var(--gold);margin:0 0 10px;text-shadow:0 0 30px rgba(201,162,39,.45);}
+.res-sub{font-family:var(--serif);font-size:16px;letter-spacing:.36em;text-indent:.36em;color:#c7b98c;margin-bottom:26px;}
+.res-divider{width:70px;height:1px;margin:0 auto 26px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+.res-text{font-size:13.5px;line-height:2.1;color:#bdb5a3;text-align:justify;text-indent:2em;margin:0 0 22px;}
+.res-stats{font-family:var(--mono);font-size:12.5px;color:var(--gold);letter-spacing:.14em;margin-bottom:24px;opacity:.95;}
+.res-badge{width:86px;height:86px;border-radius:50%;margin:0 auto 18px;border:1.5px solid var(--gold);
+  display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:24px;color:var(--gold);letter-spacing:.06em;
+  box-shadow:0 0 26px rgba(201,162,39,.35),inset 0 0 20px rgba(201,162,39,.12);animation:pulseGold 3s ease-in-out infinite;}
+@keyframes pulseGold{
+  0%,100%{box-shadow:0 0 22px rgba(201,162,39,.28),inset 0 0 18px rgba(201,162,39,.1);}
+  50%{box-shadow:0 0 36px rgba(201,162,39,.5),inset 0 0 24px rgba(201,162,39,.18);}
+}
+
+.truth-inner{width:100%;max-width:560px;margin:auto;padding:10px 0 40px;}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.4em;color:var(--gold);opacity:.8;margin-bottom:18px;text-align:center;}
+.truth-h1{font-family:var(--serif);font-size:32px;letter-spacing:.3em;text-indent:.3em;text-align:center;color:var(--text);margin:0 0 40px;text-shadow:0 0 28px rgba(201,162,39,.3);}
+.truth-h2{font-family:var(--serif);font-size:22px;letter-spacing:.26em;text-indent:.26em;color:var(--gold);margin:0 0 22px;padding-bottom:14px;border-bottom:1px solid rgba(201,162,39,.2);}
+.truth-p{font-size:14px;line-height:2.1;color:#c8c0ae;text-indent:2em;margin:0 0 14px;}
+.timeline{position:relative;padding-left:26px;}
+.timeline::before{content:"";position:absolute;left:5px;top:4px;bottom:6px;width:1px;
+  background:linear-gradient(180deg,rgba(201,162,39,.9),rgba(201,162,39,.35),rgba(201,162,39,0));}
+.tl-item{position:relative;padding-bottom:22px;}
+.tl-dot{position:absolute;left:-26px;top:5px;width:11px;height:11px;border-radius:50%;border:1.5px solid var(--gold);
+  background:var(--bg-1);box-shadow:0 0 10px rgba(201,162,39,.8),0 0 3px rgba(201,162,39,.6);}
+.tl-t{font-family:var(--mono);font-size:12px;color:var(--gold);letter-spacing:.1em;margin-bottom:4px;}
+.tl-d{font-size:13px;line-height:1.95;color:#bab2a0;}
+.p-card{border:1px solid rgba(201,162,39,.2);border-radius:10px;background:linear-gradient(180deg,rgba(20,19,16,.9),rgba(10,10,9,.9));
+  padding:15px 16px;margin-bottom:12px;transition:.3s;}
+.p-card:hover{border-color:rgba(201,162,39,.65);box-shadow:0 0 22px rgba(201,162,39,.2);}
+.p-name{font-family:var(--serif);font-weight:700;font-size:15px;color:var(--gold);letter-spacing:.16em;margin-bottom:8px;}
+.p-desc{font-size:13px;line-height:1.95;color:#b8b09e;}
+.center{text-align:center;}
+.mt24{margin-top:24px;}
+
+@media (max-width:420px){
+  .intro-title{font-size:30px;}
+  .res-title{font-size:28px;}
+  .truth-h1{font-size:26px;}
+  .res-text{font-size:13px;}
+}
+</style>
+</head>
+<body>
+<div class="noise"></div>
+
+<!-- ===== 激活码 ===== -->
+<div class="screen active" id="screen-gate">
+  <div class="gate-box">
+    <div class="gate-title">哈顿庄园</div>
+    <div class="gate-sub">ACCESS CODE REQUIRED</div>
+    <input id="gateInput" class="gate-input" type="tel" inputmode="numeric" maxlength="4" placeholder="····" autocomplete="off">
+    <div class="gate-err" id="gateErr"></div>
+    <button class="btn-gold" id="gateBtn">验证</button>
+  </div>
+</div>
+
+<!-- ===== 开场 ===== -->
+<div class="screen" id="screen-intro">
+  <div class="intro-inner">
+    <h1 class="intro-title">哈顿庄园</h1>
+    <div class="intro-line"></div>
+    <p class="intro-quote">【欢迎来到哈顿庄园，我特地邀请您是想让您帮我调查一件发生在十八年前的事。不过在此之前，我邀请您参加我为旧友们举办的晚宴。】</p>
+    <p class="intro-text">晚宴上气氛还算融洽，老爷夫人坐在长桌的另一头，基本只和她身后的女仆低语，老爷的左右手变是他的旧友哈维和塞西尔，他们用杯中酒点缀着过往，管家站在门边静静地等待着侍奉。你却总觉得有些坐立难安，在老爷吃饱喝足离开后便也紧跟着先行离场。</p>
+    <p class="intro-text">正当你在房间中研究着老爷给你的信件时，一声尖叫划破了寂静。</p>
+    <p class="intro-note">这是一段单人探案剧情，请尽量侦破本次案件并还原真相。</p>
+    <p class="intro-note">注：答题页右上角有可公开线索</p>
+    <div class="center"><button class="btn-gold" id="startBtn">开始调查</button></div>
+  </div>
+</div>
+
+<!-- ===== 答题 ===== -->
+<div class="screen" id="screen-quiz">
+  <div class="quiz-top">
+    <div class="progress"><div class="bar" id="progressBar"></div></div>
+    <button class="clue-btn" id="clueBtn">可公开线索</button>
+  </div>
+  <div class="q-wrap">
+    <div class="q-card" id="qCard">
+      <div class="q-text" id="qText"></div>
+      <div class="q-extra" id="qExtra"></div>
+      <div class="options" id="options"></div>
+      <div class="new-clue-note" id="newClueNote">[可公开线索内容已更新]</div>
+    </div>
+  </div>
+  <div class="quiz-bottom">
+    <button class="ghost-btn" id="prevBtn">上一题</button>
+  </div>
+</div>
+
+<!-- ===== 可公开线索弹窗 ===== -->
+<div class="modal" id="clueModal">
+  <div class="modal-box">
+    <div class="modal-head"><span>可公开线索</span><button id="closeClue">×</button></div>
+    <div class="modal-body" id="clueBody"></div>
+  </div>
+</div>
+
+<!-- ===== 神秘道具小游戏 ===== -->
+<div class="screen" id="screen-game">
+  <div id="gameWrap">
+    <canvas id="gameCanvas"></canvas>
+    <div class="game-overlay" id="gameOverlay">
+      <div class="game-modal">
+        <div class="gm-title" id="gmTitle"></div>
+        <div class="gm-text" id="gmText"></div>
+        <div class="gm-btns" id="gmBtns"></div>
+      </div>
+    </div>
+  </div>
+  <div class="game-tips">左右滑动屏幕控制炮台<br>数字归零游戏胜利<br>击打障碍物会使数字增加</div>
+</div>
+
+<!-- ===== 结果 ===== -->
+<div class="screen" id="screen-result">
+  <div class="res-inner" id="resInner"></div>
+</div>
+
+<!-- ===== 真相 1 ===== -->
+<div class="screen" id="screen-truth1">
+  <div class="truth-inner" style="display:flex;flex-direction:column;justify-content:center;min-height:100%;">
+    <div class="kicker">Declassified · 真相</div>
+    <h1 class="truth-h1" style="margin-bottom:48px;">哈顿庄园</h1>
+    <div class="intro-line"></div>
+    <div class="center"><button class="btn-gold" id="truthNext1">继续</button></div>
+  </div>
+</div>
+
+<!-- ===== 真相 2 ===== -->
+<div class="screen" id="screen-truth2">
+  <div class="truth-inner">
+    <h2 class="truth-h2">前因</h2>
+    <p class="truth-p">二十多年前，还年轻的老爷和他的三个好友一起开了家投资行，老爷出大头，哈维跑外务，塞西尔谈客户，埃利奥特管账本。</p>
+    <p class="truth-p">头两年还算顺利，老爷因此挣了些钱，又开了个小小的造纸厂，造纸厂有个小组长干活很利落，老爷注意到他，将他提到管事的位置，并一时心善将他的弟弟招进家里做仆人，而这个弟弟就是年轻时的管家。</p>
+    <p class="truth-p">但没过多久，账面就变得紧了，外面有几笔钱款收不回来。哈维把经手的一笔钱挪去填了急账，想的是周转过来后便补回去，可迟迟等不到周转。</p>
+    <p class="truth-p">埃利奥特查账时发现了这个漏洞，约了哈维对账。原本就因为这事着急的哈维在埃利奥特的询问中急火攻心，用花瓶砸向了埃利奥特的头。</p>
+    <p class="truth-p">哈维看着尸体被吓得说不出话，这几年他因为跑外务见过不少脏事，但这是他第一次自己手上变得不干净。哈维故意打翻了油盏做出意外失火的样子，为了做得逼真些，他甚至故意烧伤了小腿。</p>
+    <p class="truth-p">埃利奥特的夫人看着哈维的腿也说不出什么，只能托人把丈夫面目全非的尸体带回乡下，入土前，这位夫人摸着好不容易勉强收拾干净的丈夫，忽然摸到了他头上的凹痕。她只是有些疑惑，便写了信寄给老爷，希望老爷能帮忙查查。</p>
+    <p class="truth-p">而此时的老爷正忙得焦头烂额：埃利奥特去世了，哈维因身体不便要退出投资行，就连他的造纸厂，也因为产品堆放不当而意外失火。那封信被放在一边，再没打开过。</p>
+    <p class="truth-p">造纸厂死了一些人，已经有报纸报道此事，这件事直接影响到了投资行的信誉，就在老爷焦躁时，他看到了当时还不是管家的管家。</p>
+    <p class="truth-p">他跟管家承诺，会给他大笔钱财，让他在自己手下拥有一份永不失业的工作，只要管家能够跟记者承认，是他的哥哥酒后上工、操作不当才引起的火……</p>
+    <p class="truth-p">管家同意了，他成为了管家。</p>
+    <p class="truth-p">投资行的事解决了，但老爷觉得自己心力交瘁，勉强又干了不到一年就撤资离开，而这一年中，一个人干三个人活的塞西尔为了填上老爷撤资留下的窟窿亏了一大笔钱。</p>
+    <p class="truth-p">从那之后，老爷尝试了很多生意，有亏损有盈利，慢慢地也做出了些成绩，买下了这座庄园，在这期间，他的第一任妻子去世了。</p>
+    <p class="truth-p">十二年前，他娶了更年轻的第二任妻子，也就是现在的夫人。夫人家里是做小生意的，她父亲要仰仗老爷过日子，老爷也只是喜欢夫人的脸，两人之间并没有爱情，只有冰冷的利益交换，于是夫人将所有的感情倾注在她救回的小女仆和生下的儿子身上，也算是过上了几年快乐的生活。</p>
+    <p class="truth-p">直到上个月，夫人的儿子死了。</p>
+    <p class="truth-p">老爷一点也不伤心，他老了，身体也不好，现在就只想要一个健康的继承人，顺便回顾一下自己经历过的风风雨雨，他把留存的旧物都翻出来看。</p>
+    <p class="truth-p">他看到了一封一直没有拆开的信。</p>
+    <div class="center"><button class="btn-gold" id="truthNext2">继续</button></div>
+  </div>
+</div>
+
+<!-- ===== 真相 3 ===== -->
+<div class="screen" id="screen-truth3">
+  <div class="truth-inner">
+    <h2 class="truth-h2">晚宴当天</h2>
+    <div class="timeline" id="truthTimeline"></div>
+    <div class="center"><button class="btn-gold" id="truthNext3">继续</button></div>
+  </div>
+</div>
+
+<!-- ===== 真相 4 ===== -->
+<div class="screen" id="screen-truth4">
+  <div class="truth-inner">
+    <h2 class="truth-h2">人物小传</h2>
+    <div id="peopleList"></div>
+    <div class="center mt24"><button class="btn-gold" id="restartBtn">重新调查</button></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   工具
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function showScreen(id){
+  $$('.screen').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById(id);
+  if(el){ el.classList.add('active'); el.scrollTop = 0; }
+}
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* =========================================================
+   全局状态
+   ========================================================= */
+const state = {
+  flags:{ caught1:false, caught2:false },   // caught1=识破埃利奥特真凶, caught2=指认老爷真凶
+  hiddenClues:new Set(),
+  answered:new Set(),
+  navStack:[],
+  currentQ:null,
+  locked:false,
+  timeTableUnlocked:false,
+  clueViewed:false
+};
+
+/* =========================================================
+   可公开线索
+   ========================================================= */
+const INITIAL_CLUES = [
+  '二十年前，老爷与三位旧友共开了一家投资行',
+  '十七年前，埃利奥特去世，哈维退出投资行，同年管家被老爷雇佣用于贴身照顾',
+  '十六年前，老爷从投资行撤资',
+  '十二年前，老爷与年轻的夫人结婚，同年，夫人雇佣了年纪更小的女仆',
+  '你的委托[埃利奥特死亡真相]'
+];
+
+const INITIAL_EVENING = {
+  '18:30':'18：30 你到达庄园，等待片刻后老爷亲自来迎接你，将委托内容告知并给了你一些资料。',
+  '19:00':'19：00 晚宴开始，你也入座，管家将哈维带过来的酒为所有人斟上，你和夫人只喝了半杯。',
+  '19:40':'19：40 夫人中途离席吃药。',
+  '19:50':'19：50 夫人重新入坐并将甜点分给众人，哈维喝得醉醺醺的，离席上了躺厕所。',
+  '20:30':'20：30 晚宴结束，老爷和塞西尔先后离席，你也随之离开回到客房。',
+  '22:40':'22：40 你听到尖叫声'
+};
+
+const eveningClues = new Map();
+Object.keys(INITIAL_EVENING).forEach(k=> eveningClues.set(k, { text: INITIAL_EVENING[k], isNew:false }));
+
+const CLUE_UPDATES = {
+  35:[{k:'16:30', t:'16：30 管家碰见女仆去往配药室配药'}],
+  40:[{k:'17:00', t:'17：00 哈维到达庄园后一直在闲逛'},
+      {k:'17:40', t:'17：40 哈维与女仆相撞'}],
+  47:[{k:'17:30', t:'17：30 夫人从花房回到卧室与女仆碰面'}],
+  48:[{k:'17:00', t:'17：00 哈维到达庄园后一直在闲逛'},
+      {k:'17:30', t:'17：30 夫人从花房回到卧室，将女仆带回的药物与安睡药更换'},
+      {k:'17:40', t:'17：40 处理安睡药的女仆在路上与哈维相撞'}],
+  50:[{k:'19:40', t:'19：40 夫人心慌，中途离席回房检查药瓶中的药物'}],
+  71:[{k:'18:00', t:'18：00 塞西尔在书房想与老爷谈论关于旧账的事，但老爷一直在叙旧'},
+      {k:'18:30', t:'18：30 老爷迎接你，塞西尔独自在书房坐了一会'},
+      {k:'20:30', t:'20：30 晚宴结束，老爷和塞西尔先后离席来到书房，你也随之离开回到客房。'},
+      {k:'21:20', t:'21：20 塞西尔离开书房'}],
+  73:[{k:'21:20', t:'21：20 塞西尔离开书房时与管家碰过面'}],
+  78:[{k:'19:00', t:'19：00 晚宴开始，管家为众人斟上哈维带来的酒，你没喝，夫人只喝了半杯，剩下的由老爷、哈维、塞西尔喝净'}],
+  79:[{k:'17:00', t:'17：00 哈维将酒递到管家手中并决定在庄园中四处逛逛'}],
+  83:[{k:'19:50', t:'19：50 夫人回到宴上，哈维离席上厕所'}]
+};
+const appliedClueUpdates = new Set();
+
+function applyClueUpdate(qid){
+  const list = CLUE_UPDATES[qid];
+  if(!list) return false;
+  eveningClues.forEach(v => v.isNew = false);
+  list.forEach(c => eveningClues.set(c.k, { text:c.t, isNew:true }));
+  return true;
+}
+
+/* =========================================================
+   隐藏线索（仅参与结果计算）
+   ========================================================= */
+const HIDDEN_ON_ENTER = {
+  26:'哈维有杀死埃利奥特的动机',
+  29:'埃利奥特是被哈维砸死的',
+  33:'安睡药本应该有38片，夫人知道老爷的谨慎，会让女仆配38片药',
+  34:'安睡药本应该有38片，夫人知道老爷的谨慎，会让女仆配38片药',
+  62:'安睡药本应该有38片，夫人知道老爷的谨慎，会让女仆配38片药',
+  36:'女仆不擅长配除了安睡药之外的其他药物',
+  38:'女仆不擅长配除了安睡药之外的其他药物',
+  43:'夫人的药物也被替换了',
+  44:'女仆和夫人的这份药很精细，只有原本心脏不舒服的人会被引诱得病发',
+  48:'“诱发心脏病”和“诱发心脏病人病发”',
+  50:'夫人因为体弱，哈维下在酒中的药让她心慌',
+  57:'夫人因为体弱，哈维下在酒中的药让她心慌',
+  71:'塞西尔曾独自在书房中，有大片的时间能够让他看到桌上的报纸，他想起来了这件事',
+  73:'塞西尔和管家互相作证',
+  77:'哈维知道老爷请了侦探',
+  82:'哈维身上的这份药很粗糙，只要喝下就会病发',
+  83:'哈维在闲逛时有机会知道这座庄园的构造'
+};
+
+/* 线索收集数：已解锁的晚宴时间点 + 隐藏线索，上限25 */
+function clueCount(){
+  return Math.min(25, eveningClues.size + state.hiddenClues.size);
+}
+
+/* =========================================================
+   时间表
+   ========================================================= */
+const TIME_TABLE = [
+  '16：30 女仆在去往配药室的途中遇见了管家',
+  '17：00 哈维将酒放在来迎接的管家手中后在庄园中四处逛逛',
+  '17：30 夫人从花房回到房间接过女仆递过来的药',
+  '17：40 哈维在走廊和女仆相撞',
+  '17：50 管家迎接塞西尔',
+  '18：00 塞西尔去书房和老爷叙旧',
+  '18：30 你到达后老爷被管家叫了出去',
+  '19：00 晚宴开始，管家为众人斟上哈维的酒',
+  '19：40 夫人离席回房',
+  '19：50 夫人回来，哈维离席',
+  '20：30 晚宴结束，老爷和塞西尔去往书房',
+  '21：20 塞西尔离开书房时碰见了管家',
+  '22：40 夫人让女仆来书房找老爷，女仆发现老爷去世'
+];
+
+/* =========================================================
+   题库
+   ========================================================= */
+const QUESTIONS = {
+
+1:{ text:'你是一名侦探，最近你接到一项来自哈顿庄园的委托。\n哈顿庄园的老爷上了年纪，喜欢翻阅过去的资料追忆往昔，前段日子他翻出了一封十几年间未曾拆开的信件，信件来自他还在做投资行时一位因失火而死的旧友的遗孀，那位遗孀在信中表她丈夫的尸体头上有被重物砸过的痕迹，怀疑死因另有蹊跷，希望老爷能帮忙调查清楚。\n老爷看到这封信后掩面而泣，自觉愧对旧友和旧友遗孀，特地委托你来调查此事，他会邀请你与他另外两位旧友一同去往庄园住上几日。\n到达庄园的第一天晚，你在他们觥筹交错时观察在场所有人，晚宴结束后你回到房间查看老爷给你的部分资料，正要就寝时听到一声尖叫，老爷死在了书房，你的想法是——',
+ options:[
+  {t:'老爷给的定金对于你来说已经是天价，出于职业道德，你决定继续委托，同时查清老爷的死因', next:2},
+  {t:'委托人去世，你察觉到庄园中暗流涌动的气氛，为了自保，你归还定金离开这里', next:'end:远遁客'},
+  {t:'连夜带着定金跑路', next:'end:夜奔行'}
+ ]},
+
+2:{ text:'顺着尖叫声，你赶往书房门口，你看到夫人在安慰着惊魂未定的女仆，管家站在一旁神色凝重，哈维眉头皱紧不再是醉醺醺的模样，而塞西尔是最后一个到的，头发凌乱像是已经睡下。你初步怀疑老爷的死——',
+ options:[
+  {t:'只是意外', next:3},{t:'跟夫人有关', next:3},{t:'跟女仆有关', next:3},
+  {t:'跟管家有关', next:3},{t:'跟哈维有关', next:3},{t:'跟塞西尔有关', next:3}
+ ]},
+
+3:{ text:'你进入房间，老爷的尸体倒在向着门的方向上，他表情痛苦，颜面口唇青紫，体表没有任何外伤，像是心脏病发的症状，你想要了解老爷的身体状况，你选择询问——',
+ options:[
+  {t:'管家', next:4},{t:'夫人', next:5},{t:'女仆', next:6},
+  {t:'哈维', next:7},{t:'塞西尔', next:8}
+ ]},
+
+4:{ text:'管家侍奉老爷了将近二十年，他是最了解老爷的人，在他的描述中，老爷在上了年纪后心脏一直不好，医生常说要让老爷不要情绪太过激动，你——',
+ options:[{t:'已知悉，继续调查', next:11}]},
+
+5:{ text:'夫人和老爷朝夕相处了十多年，算得上是了解老爷，在她的描述中，老爷确实心脏不太好，但病情并不严重，因此没有身上常备着药物的习惯，你——',
+ options:[{t:'已知悉，继续调查', next:11}]},
+
+6:{ text:'女仆来到庄园有十几年，但她一直侍奉夫人，对老爷只是有所了解，在她的描述中，老爷好像确实有心脏病，但病情如何她并不清楚，你——',
+ options:[{t:'已知悉，继续调查', next:11}]},
+
+7:{ text:'哈维和老爷有十几年没见过了，他表示并不清楚老爷的身体状况，你选择询问——',
+ options:[{t:'管家', next:4},{t:'夫人', next:5},{t:'女仆', next:6},{t:'塞西尔', next:9}]},
+
+8:{ text:'塞西尔和老爷有十几年没见过了，他表示并不清楚老爷的身体状况，你选择询问——',
+ options:[{t:'管家', next:4},{t:'夫人', next:5},{t:'女仆', next:6},{t:'哈维', next:10}]},
+
+9:{ text:'塞西尔和老爷有十几年没见过了，他表示并不清楚老爷的身体状况，你选择询问——',
+ options:[{t:'管家', next:4},{t:'夫人', next:5},{t:'女仆', next:6}]},
+
+10:{ text:'哈维和老爷有十几年没见过了，他表示并不清楚老爷的身体状况，你选择询问——',
+ options:[{t:'管家', next:4},{t:'夫人', next:5},{t:'女仆', next:6}]},
+
+11:{ text:'你决定先看看书房中有什么线索，你小心翼翼地绕开老爷的尸体，椅子歪在一旁，你猜测老爷原本坐在那里，心脏病发时从椅子上挣扎下来，看着书桌上的物品，你选择查看——',
+ options:[{t:'一本旧账', next:12},{t:'桌上日历', next:33},{t:'一叠报纸', next:59}]},
+
+12:{ text:'桌上的这本旧账和老爷让你调查的事都是老爷与其他人一起开投资行的时期，你察觉到这事与老爷给你的委托有关，你翻阅这本旧账，发现前后并非同一人所写，你选择询问——',
+ options:[{t:'管家', next:13},{t:'夫人', next:14},{t:'女仆', next:15},{t:'哈维', next:16},{t:'塞西尔', next:17}]},
+
+13:{ text:'管家很惊讶你为什么会选择询问他，只负责侍奉老爷，对老爷生意上的事并不清楚，他建议你询问老爷的那两位旧友，你选择询问——',
+ options:[{t:'哈维', next:16},{t:'塞西尔', next:17}]},
+
+14:{ text:'夫人疑惑地看了你一眼，她与老爷相识时老爷已经离开那家投资行了，她完全不知道此事，你选择询问——',
+ options:[{t:'管家', next:13},{t:'哈维', next:16},{t:'塞西尔', next:17}]},
+
+15:{ text:'女仆看你的眼神一言难尽，她表示怎么会知道老爷开投资行的事，你选择询问——',
+ options:[{t:'管家', next:13},{t:'夫人', next:14},{t:'哈维', next:16},{t:'塞西尔', next:17}]},
+
+16:{ text:'哈维查看了账本，他对将近二十年前的事已经记不太清，他只给出了猜测，字迹的更换可能是因为埃利奥特意外去世，埃利奥特一直负责记账，而哈维在埃利奥特去世之后就离开了投资行，后面大概是塞西尔负责记账，你听过他的话后决定——',
+ options:[{t:'了解一下埃利奥特去世时的经过', next:18},{t:'询问塞西尔是否知道些什么', next:19}]},
+
+17:{ text:'塞西尔记得这本账本，他说这是发生在埃利奥特去世的那段时间，原本埃利奥特是负责记账，哈维负责跑外务，而他自己负责和客户交谈，埃利奥特去世后哈维离开了投资行，老爷也因为其他事忙得焦头烂额，于是他一个人做三份工作，你听过他的话后决定——',
+ options:[{t:'了解一下埃利奥特去世时的经过', next:19},{t:'询问他是否有因为工作太多而心生不满', next:67}]},
+
+18:{ text:'哈维说，当时他正在和埃利奥特聊天，结果油盏不小心打翻，将地上堆积的物品点燃，等到察觉到着火时已经来不及了，他对自己没能救出埃利奥特而感到痛苦和悔恨，说着他给你展示了小腿上因烧伤而留下的疤痕，你想和他深入聊聊——',
+ options:[
+  {t:'哈维和埃利奥特在聊些什么', next:20},
+  {t:'哈维是否知道埃利奥特尸体上有被重物击打的痕迹', next:21},
+  {t:'油盏真的是不小心打翻的吗', next:22}
+ ]},
+
+19:{ text:'塞西尔说，他什么都不知道，只知道埃利奥特突然去世，哈维突然离开投资行，老爷其他产业突然出事，所有的事都压在他一个人身上，你对他的经历表示同情，同时你想——',
+ options:[{t:'还是跟哈维了解一下埃利奥特去世时的经过', next:18},{t:'询问他是否因工作太多而曾心生不满', next:67}]},
+
+20:{ text:'哈维动作顿了一下，他表示已经忘记当时在和埃利奥特说什么了，只记得那场火灾，不过通过和你的对话，他隐约觉得当年可能发生过争吵，或许还推搡了几下使得油盏掉在地上，你觉得——',
+ options:[
+  {t:'埃利奥特的伤是在争吵过程中无意磕到', next:29},
+  {t:'哈维还隐瞒了什么', next:24},
+  {t:'你需要问一下塞西尔', next:23}
+ ]},
+
+21:{ text:'你捕捉到哈维眼神中一瞬间的慌乱，他下意识否认自己知道这件事，随后又改口说可能是逃出去时埃利奥特的头磕在了什么地方，你决定——',
+ options:[
+  {t:'询问他是否和埃利奥特发生过争吵', next:20},
+  {t:'用气势施压，询问出他是否有撒谎的部分', next:29},
+  {t:'询问同在火灾现场，为什么他只伤了小腿而埃利奥特会被烧死', next:30}
+ ]},
+
+22:{ text:'哈维表示记不太清了，或许当年是在争吵推搡也说不准，他只记得那场大火，记得那份留在小腿上的疼痛，听了他的话后，你觉得——',
+ options:[
+  {t:'埃利奥特头上的伤是争吵时无意磕到', next:28},
+  {t:'哈维还隐瞒了什么', next:24},
+  {t:'你需要问一下塞西尔', next:23}
+ ]},
+
+23:{ text:'塞西尔一直在翻阅那本旧账，眉头越皱越紧，你询问他发现了什么，塞西尔将账本翻到字迹更换前的部分，他说这部分的账目不太对劲，有一笔很大的空缺，你觉得——',
+ options:[{t:'这笔不对劲的账是否跟哈维有关', next:25},{t:'询问塞西尔为什么不知道这笔账', next:26}]},
+
+24:{ text:'塞西尔一直在翻阅那本旧账，眉头越皱越紧，你询问他发现了什么，塞西尔将账本翻到字迹更换前的部分，他说这部分的账目不太对劲，有一笔很大的空缺，你觉得你需要——',
+ options:[{t:'询问哈维这笔账是否就是他所隐瞒的部分', next:25},{t:'拜托塞西尔查看一下这笔帐到底是怎么回事', next:26}]},
+
+25:{ text:'哈维眼神飘忽，但不管你怎么询问，哈维都咬死了不知道这账目是怎么回事，将近二十年前的事，你没有办法直接拿出证据，而他看出你拿他没办法越来越有底气，你选择——',
+ options:[{t:'拜托塞西尔查看一下这笔帐到底是怎么回事', next:26}]},
+
+26:{ text:'塞西尔再次翻阅账本，发现哈维似乎曾挪用过其他客户的钱来填补他手上急用，这笔钱对当时的他们来说是一笔巨额，在你和塞西尔的沟通中得知，当时出了变故让所有留下的人焦头烂额，那客户找上门时老爷用他的私人财产填上了这个窟窿，后来这事就不了了之，你恍然大悟——',
+ options:[
+  {t:'哈维是因为这个和埃利奥特起了争执，导致意外发生', next:27},
+  {t:'哈维使因为这个和埃利奥特起了争执，然后做了些手脚', next:29}
+ ]},
+
+27:{ text:'你询问哈维是不是他在争执中使埃利奥特受伤，导致起火时埃利奥特没办法及时离开，而他也并没有尝试着拯救埃利奥特，甚至是故意将他扔在火场中，哈维听了这话后浑身颤抖，泪水不断涌出，他抚摸着小腿上烧伤的痕迹忏悔着，你——',
+ options:[{t:'解决了老爷给你的委托，继续看其他线索找出老爷的死因', next:32}]},
+
+28:{ text:'哈维听了你的猜测后愣住，然后他思索片刻后还是摇摇头，崩溃地表示他真的记不清了，你决定——',
+ options:[{t:'相信他，确认这是一场意外', next:27},{t:'用气势施压，询问出他是否有撒谎的部分', next:29}]},
+
+29:{ text:'哈维在你的逼问中越来越崩溃，最终他瘫坐在地上，他不停喃喃着是埃利奥特该死，你意识到这并不是意外，于是你继续询问他，他最终承认是他在争吵过程中用花瓶击打了埃利奥特的头，你看着面前的人——',
+ options:[
+  {t:'你解决了老爷给你的委托，继续看其他线索找出老爷的死因', next:32},
+  {t:'还有什么是你没解决的', next:31}
+ ]},
+
+30:{ text:'你想起老爷给你的信件中描述的埃利奥特尸体状态，大面积的烧伤和哈维的小腿烧伤差距太大，询问哈维，哈维颤颤巍巍地说不出什么，看着他的状态你知道一定有问题，于是你猜测——',
+ options:[{t:'哈维是故意没有救埃利奥特', next:27}]},
+
+31:{ text:'你敏锐地察觉到那场大火或许也并不简单，你再次询问他油盏是否真的是意外打翻，哈维涕泗横流、精神紧绷，他终于承认是他故意打翻了油盏，说完后他再也不肯就这个话题有更多表述，你总结了所有线索，最终得出结论——',
+ options:[
+  {t:'争执过程中，哈维意外砸死了埃利奥特，为了掩盖罪行他伪造火灾现场，为了让“意外”更加真实他还特地烧伤了自己的小腿', next:77},
+  {t:'争执过程中，哈维故意砸死了埃利奥特，为了掩盖罪行他伪造火灾现场，为了让“意外”更加真实他还特地烧伤了自己的小腿', next:77, flag:'caught1'},
+  {t:'争执过程中，哈维意外砸死了埃利奥特，杀了人的事实让哈维又惊又怕，想着干脆一起去死但中途后悔逃出', next:77},
+  {t:'争执过程中，哈维故意砸死了埃利奥特，杀了人的事实让哈维又惊又怕，想着干脆一起去死但中途后悔逃出', next:77}
+ ]},
+
+32:{ text:'你开始查看其他线索，你选择查看——',
+ opts(){
+  const paper = state.answered.has(59);
+  const cal = state.answered.has(33)||state.answered.has(34)||state.answered.has(35);
+  const A = {t:'桌上日历', next:34};
+  const B = {t:'一叠报纸', next:59};
+  const C = {t:'全部线索已经搜证完毕', next:70};
+  if(paper && !cal) return [A];
+  if(!paper && cal) return [B];
+  if(!paper && !cal) return [A,B];
+  return [C];
+ }},
+
+33:{ text:'你翻看日历，发现上面有一个标记很有规律，每隔50天就会在日历上出现，管家说这是夫人配安睡药的日期，你随口提到日历上表明上次配药在12天前，管家愣了一下，你——',
+ options:[
+  {t:'注意到并询问他', next:35},
+  {t:'没注意到并查看报纸', next:59},
+  {t:'没注意到并查看旧账', next:12}
+ ]},
+
+34:{ text:'你翻看日历，发现上面有一个标记很有规律，每隔50天就会在日历上出现，管家说这是夫人配安睡药的日期，你随口提到日历上表明上次配药在12天前，管家愣了一下，你——',
+ options:[{t:'注意到并询问他', next:35},{t:'没注意到并查看报纸', next:59}]},
+
+35:{ text:'管家书他今天看到负责给夫人配药的女仆前往配药室，但远远没到该配药的日期……他疑惑地看向女仆，你——',
+ options:[
+  {t:'询问女仆去配药室地目的', next:37},
+  {t:'询问夫人是否知情', next:41},
+  {t:'询问管家女仆是否有其他的配药任务', next:36}
+ ]},
+
+36:{ text:'为了更加严谨你再次询问管家，管家摇摇头，表示女仆是夫人收养、只服务夫人一人，夫人从嫁给老爷后不久便一直难以入眠，女仆只擅长配安睡药这一种药物，平日里如果夫人和她自己有什么其他病症便请大夫来开药，你——',
+ options:[
+  {t:'询问女仆去配药室的目的', next:40},
+  {t:'询问夫人是否知情', next:41},
+  {t:'查看女仆今日配药', next:42}
+ ]},
+
+37:{ text:'女仆表示是她自己身体不适，下午是去配药室给自己配了些药，你询问她哪里不舒服她却支支吾吾的说不出来，你注意到她攥紧了衣角，你认为——',
+ options:[{t:'女仆只是不方便说哪里不舒服', next:39},{t:'女仆身体没有问题，她在撒谎', next:38}]},
+
+38:{ text:'你并不相信女仆的话，同时你注意到管家像是想要说些什么，你请他随意发言，管家说女仆只为夫人服务，且只擅长配置安睡药，平日里她和夫人有什么不适都是请大夫开药，你——',
+ options:[
+  {t:'询问女仆去配药室的目的', next:40},
+  {t:'询问夫人是否知情', next:41},
+  {t:'查看女仆今日配药', next:42}
+ ]},
+
+39:{ text:'你相信了女仆的话，又问了女仆几句后将日历放下，开始查看其他线索，你拿起——',
+ opts(){
+  const arr = [{t:'一叠报纸', next:59}];
+  if(!state.answered.has(12)) arr.push({t:'一本旧账', next:12});
+  return arr;
+ }},
+
+40:{ text:'在管家发言过后女仆明显有些慌乱，她支支吾吾地说不出什么，你察觉到这是个重要时间线，于是你询问了管家，得知女仆配一次安睡药大概需要半个小时左右，你询问有没有其他人看见过女仆，哈维说他曾在走廊与女仆相撞，你——',
+ options:[{t:'询问一直沉默的夫人当时在哪里', next:41}]},
+
+41:{ text:'夫人上前将女仆藏在身后，她说那药是她让女仆配置的，药方也是夫人给的，当时女仆在卧室中将药给她，你认为你需要——',
+ options:[
+  {t:'查看女仆今日配药', next:42},
+  {t:'夫人是否有包庇的嫌疑', next:47},
+  {t:'夫人是否有动机', next:52}
+ ]},
+
+42:{ text:'女仆眼神越来越慌张，最终夫人还是让她去拿了药，药被装在手帕里包着，她只拿过来了几片，由于是庄园自配，你看着药物的外形并没有看出什么，你想要——',
+ options:[
+  {t:'查看夫人的安睡药', next:43},
+  {t:'使用【神秘道具】分析药物用途', next:'game:1'}
+ ]},
+
+43:{ text:'你问女仆索要夫人的安睡药，女仆不肯，僵持中夫人拍拍她肩膀，自己去取了放在卧室中的安睡药，你将安睡药倒出，外观上两份药物别无二致，你默默地数了数，数量加在一起远少于38片，你意识到你需要——',
+ options:[{t:'使用【神秘道具】分析药物用途', next:'game:2'}]},
+
+44:{ text:'你解析出这些药的用途，这是一份可以诱发心脏病病人病发的药物，你眉头皱紧，质问女仆为什么要配出这种药物，女仆被你盯得有些瑟缩，夫人挡在女仆面前，表示是她命令女仆去做这件事的，你继续询问——',
+ options:[{t:'夫人是否给老爷吃下了这药', next:49},{t:'夫人是否有动机', next:52}]},
+
+45:{ text:'工具有限，你无法分析出药物用途，你选择——',
+ opts(){
+  const arr = [{t:'先看看报纸', next:59},{t:'查看夫人的安睡药', next:43}];
+  if(!state.answered.has(12)) arr.push({t:'先看看旧账', next:12});
+  return arr;
+ }},
+
+46:{ text:'工具有限，你无法分析出药物用途，你选择——',
+ opts(){
+  const arr = [{t:'先看看报纸', next:59}];
+  if(!state.answered.has(12)) arr.push({t:'先看看旧账', next:12});
+  return arr;
+ }},
+
+47:{ text:'对于你的质疑，夫人很平静地说出她的时间，同时管家也确认夫人所说的是她的日常习惯，应当没作假，你暂且相信配药是夫人的想法，同时你产生了疑问，你想——',
+ options:[{t:'查看女仆今日配药', next:42},{t:'询问女仆从房间中出去是做什么', next:48}]},
+
+48:{ text:'夫人叹了口气，她确实让女仆配了会诱发心脏病的药物，并且想要给老爷吃下，哈维撞见女仆时也是她让女仆将原本的安睡药寻个地方扔掉，此话一出房间中所有人都不由得诧异，你眉头皱起——',
+ options:[{t:'询问夫人的动机', next:55},{t:'询问是否已经对老爷使用了药物', next:49}]},
+
+49:{ text:'夫人矢口否认，在她的叙述中，她原本打算将药物融进老爷睡前喝的温水中，但老爷在书房迟迟未归，于是她便让女仆来书房查看，结果碰见了这样的事，你——',
+ options:[{t:'相信她', next:51},{t:'想起她在晚宴时提前离场', next:50},{t:'询问夫人动机', next:55}]},
+
+50:{ text:'你怀疑夫人还隐瞒了什么，但夫人说她是因为在筹备杀人而心慌，于是中途离场再三查看被替换了药是否有问题，你——',
+ options:[{t:'怀疑夫人带回的甜点有问题', next:57},{t:'认为夫人的回答很清晰，她并非杀死老爷的真凶', next:51}]},
+
+51:{ text:'夫人虽然有所行动，但她并未真正得手，你需要查看其他线索——',
+ opts(){
+  const arr = [{t:'一叠报纸', next:59}];
+  if(!state.answered.has(12)) arr.push({t:'一本旧帐', next:12});
+  return arr;
+ }},
+
+52:{ text:'“也没什么可隐瞒的。”夫人看着老爷的尸体，眼神中不悲不喜，她年纪轻轻就被正值经济危机的父亲嫁给了老爷，但这并非她杀人的理由，这么多年她已经习惯每晚看着这苍老的面容，她在意的只有她的孩子和捡回来的女仆。直到上个月，儿子意外身亡，她还在悲痛之中，但老爷不仅不在意儿子的死，反而一直催着她再为他生下一位继承人，夫人为老爷的冷漠心寒，一心想要离婚，老爷却怎么也不同意，于是、她出此下策。你听了她的叙述后——',
+ options:[{t:'同情并对着老爷的行径化身电报精灵', next:53}]},
+
+53:{ text:'你想起那天价的定金勉强将情绪平静下来，你继续询问——',
+ options:[{t:'夫人是否对老爷用药', next:54}]},
+
+54:{ text:'夫人矢口否认，在她的叙述中，她原本打算将药物融进老爷睡前喝的温水中，但老爷在书房迟迟未归，于是她便让女仆来书房查看，结果碰见了这样的事，你——',
+ options:[{t:'相信她', next:51},{t:'想起她在晚宴时提前离场', next:50}]},
+
+55:{ text:'“也没什么可隐瞒的。”夫人看着老爷的尸体，眼神中不悲不喜，她年纪轻轻就被正值经济危机的父亲嫁给了老爷，但这并非她杀人的理由，这么多年她已经习惯每晚看着这苍老的面容，她在意的只有她的孩子和捡回来的女仆。直到上个月，儿子意外身亡，她还在悲痛之中，但老爷不仅不在意儿子的死，反而一直催着她再为他生下一位继承人，夫人为老爷的冷漠心寒，一心想要离婚，老爷却怎么也不同意，于是、她出此下策。你听了她的叙述后——',
+ options:[{t:'同情并对着老爷的行径化身电报精灵', next:56}]},
+
+56:{ text:'事已至此，夫人再没什么能够叙述的了，你选择查看——',
+ opts(){
+  const arr = [{t:'一叠报纸', next:59}];
+  if(!state.answered.has(12)) arr.push({t:'一本旧账', next:12});
+  return arr;
+ }},
+
+57:{ text:'夫人眉头皱起，再三表示那只是普通的甜点，只是回到晚宴时为了压制住心头的慌乱顺便带过来的，你选择——',
+ options:[
+  {t:'相信她并查看其他线索', next:58},
+  {t:'仍旧有些怀疑，但因为夫人再说不出什么于是查看其他线索', next:58}
+ ]},
+
+58:{ text:'你选择查看——',
+ opts(){
+  const arr = [{t:'一叠报纸', next:59}];
+  if(!state.answered.has(12)) arr.push({t:'一本旧帐', next:12});
+  return arr;
+ }},
+
+59:{ text:'你拿起报纸，报纸上登录的是在老爷还在开投资行的时期，他名下造纸厂发生的一场火灾，报纸上显示是当时的一个小管理醉酒上工，因操作不当而意外失火，最终导致包括他自己在内的几名工人葬身火场，你凝神看着报纸上那个小管理的照片，越看越觉得眼熟，那照片上的人与管家有七八分相似！你——',
+ options:[{t:'询问管家这是怎么回事', next:60}]},
+
+60:{ text:'管家一副惭愧模样，照片上的人是他的哥哥，当年他哥哥犯了大错，是老爷不计前嫌地依旧愿意将他留在身边，并替他的哥哥给那些意外身亡的家属赔偿，也是因此管家兢兢业业地跟在老爷身边二十多年，你——',
+ opts(){
+  const acc = state.answered.has(12);
+  const cal = state.answered.has(33)||state.answered.has(34)||state.answered.has(35);
+  return [
+   {t:'了解了事情的经过', next: (acc && cal) ? 70 : 61},
+   {t:'觉得事情并没有这么简单', next:63}
+  ];
+ }},
+
+61:{ text:'你继续查看其他线索——',
+ opts(){
+  const acc = state.answered.has(12);
+  const cal = state.answered.has(33)||state.answered.has(34)||state.answered.has(35);
+  const A = {t:'一本旧账', next:12};
+  const B = {t:'桌上日历', next:62};
+  const C = {t:'桌上线索已经搜证完毕', next:70};
+  if(acc && !cal) return [B];
+  if(!acc && cal) return [A];
+  if(!acc && !cal) return [A,B];
+  return [C];
+ }},
+
+62:{ text:'你翻看日历，发现上面有一个标记很有规律，每隔50天就会在日历上出现，管家说这是夫人配安睡药的日期，你随口提到日历上表明上次配药在12天前，管家愣了一下，你——',
+ opts(){
+  const arr = [{t:'注意到并询问他', next:35}];
+  if(!state.answered.has(12)) arr.push({t:'没注意到并查看旧账', next:12});
+  return arr;
+ }},
+
+63:{ text:'你继续翻看报纸，得知这件事当时对老爷有非常重要的意义，如果没有管家作证是他哥哥造成的火灾，以及老爷当时没有安抚好工人的家人，那么报道将会聚焦在造纸厂的安全隐患上，你看着日期有些眼熟，想起来这正好发生在老爷让你调查的事件之后，你——',
+ options:[
+  {t:'询问管家是怎么知道他哥哥当年醉酒上工', next:64},
+  {t:'怀疑两件事有关系于是询问那两位旧友', next:66},
+  {t:'认为造纸厂事件并非出于报纸上这个原因', next:65}
+ ]},
+
+64:{ text:'管家说当年正是他和他的哥哥喝了酒，在得知因为哥哥的失误而导致有人死亡时他非常愧疚，于是他向老爷承认了这个错误，听过他的叙述后，你——',
+ options:[{t:'怀疑这件事另有隐情', next:65}]},
+
+65:{ text:'你看着报纸上的内容，在失火事件过后，老爷因主动承担了犯错下属造成的后果的责任拉高了大众对他的好感度，老爷的造纸厂也因此而一时间名声大噪，你怀疑管家的哥哥并非造成失火的真凶，你将猜测说出，管家表情大变，你猜测——',
+ opts(){
+  const acc = state.answered.has(12);
+  const cal = state.answered.has(33)||state.answered.has(34)||state.answered.has(35);
+  return [
+   {t:'管家无法接受他哥哥其实是被冤枉的', next: (acc && cal) ? 70 : 68},
+   {t:'是管家主动为他已死的哥哥揽下罪责', next:69}
+  ];
+ }},
+
+66:{ text:'哈维是在造纸厂失火之前离开的投资行，而塞西尔则是因为老爷在处理造纸厂的事独自一人挑起投资行的大梁，他只是听说过这件事但并不了解，你选择——',
+ options:[
+  {t:'询问管家是怎么知道他哥哥当年醉酒上工', next:64},
+  {t:'认为造纸厂事件并非出于报纸上这个原因', next:65},
+  {t:'询问塞西尔是否因工作太多而对老爷曾产生过不满', next:67}
+ ]},
+
+67:{ text:'塞西尔承认确实有过埋怨，他当年一个人做三个人的活，但还是坚持了很久，本想着等到老爷处理完造纸厂的事便能够放松些，没想到事件平静后老爷却选择撤资，投资行亏了很大一笔钱。塞西尔回忆着往事，同时他强调已经过去很多年了，他早就不把这些往事放在心上，你——',
+ options:[
+  {t:'认为塞西尔有可能会因此想要杀死老爷', next:71},
+  {t:'认为塞西尔确实和老爷有矛盾，但并不至于痛下杀手', next:61},
+  {t:'相信他所说的一切', next:61}
+ ]},
+
+68:{ text:'你猜测管家无法接受他哥哥是老爷推出的替死鬼，甚至他还帮助老爷将哥哥钉死在罪状之上，你看着管家眼角的泪和颤抖的指尖说不出什么话，你收回视线，查看其他线索——',
+ opts(){
+  const acc = state.answered.has(12);
+  const cal = state.answered.has(33)||state.answered.has(34)||state.answered.has(35);
+  const A = {t:'一本旧账', next:12};
+  const B = {t:'桌上日历', next:62};
+  const C = {t:'全部线索已搜证完毕', next:70};
+  if(acc && !cal) return [B];
+  if(!acc && cal) return [A];
+  if(!acc && !cal) return [A,B];
+  return [C];
+ }},
+
+69:{ text:'管家的哥哥也是死者之一，你严重怀疑当年是否是管家替他哥哥承认了罪状，据说只有他们两个人喝酒，你认为这件事的真实性存疑。你审视着管家并将质疑提出，管家手指开始颤抖，他避开视线，在沉默中你知道你的猜测是正确的，你选择——',
+ opts(){
+  const acc = state.answered.has(12);
+  const cal = state.answered.has(33)||state.answered.has(34)||state.answered.has(35);
+  const A = {t:'猜测管家是否会在将近二十年后的最近突然对老爷产生杀意', next:72};
+  const B = {t:'放下报纸查看旧账', next:12};
+  const C = {t:'放下报纸查看日历', next:62};
+  const D = {t:'全部线索已经搜证完毕', next:70};
+  if(acc && !cal) return [A, C];
+  if(!acc && cal) return [A, B];
+  if(!acc && !cal) return [A, B, C];
+  return [A, D];
+ }},
+
+70:{ text:'所有线索已经查看完毕，你——',
+ options:[
+  {t:'心中已经有了猜测，最后再询问一遍众人的时间线', next:75},
+  {t:'还需要再次询问以获得更多细节', next:74}
+ ]},
+
+71:{ text:'你想起塞西尔在晚宴后是跟着老爷一同离场的，你想知道塞西尔做了什么，塞西尔沉默片刻，表示他只是想要回当年因老爷突然撤资而造成的损失，他到达庄园后就想和老爷商量这件事，但老爷避之不谈，等到晚宴结束后他又跟着老爷来了书房，但老爷还是只愿意和他叙旧，聊完后便将他委婉请出书房，你——',
+ options:[{t:'想知道是否有人能作证他并没有对老爷做什么事', next:73},{t:'觉得他并没有撒谎', next:61}]},
+
+72:{ text:'你质问他是否因此对老爷产生了杀意，但管家反而冷静下来，信誓旦旦地保证他对老爷绝对没有这样的心思，先不提在污蔑哥哥这件事上两人是共犯，就说他如果恨老爷的话，在贴身侍奉将近二十年间有大把大把的机会可以动手，你——',
+ options:[{t:'相信他的发言', next:61},{t:'对管家仍旧保持怀疑', next:61}]},
+
+73:{ text:'你询问是否有人能够为塞西尔作证，塞西尔指着管家说他出门时正好遇见了管家，管家忽然被叫到动作一顿，随后点点头，并特意提到老爷当时看不出有什么不适，随后老爷说他要再工作一段时间便让自己早些休息了，你——',
+ options:[{t:'相信他的发言', next:61},{t:'对管家或塞西尔仍旧保持怀疑', next:61}]},
+
+74:{ text:'还有一些空白的时间你并不知道他们都分别做了什么，你认为你还需要梳理一下所有人的时间线，你一一询问过众人都做了些什么，并整理成一张时间表，你——',
+ options:[{t:'查看时间表', next:75}]},
+
+75:{ text:'注：此时间表中没有错误信息',
+ extra:'<div class="tl-row"><div class="tl-time">16：30</div><div>女仆在去往配药室的途中遇见了管家</div></div>'
+  +'<div class="tl-row"><div class="tl-time">17：00</div><div>哈维将酒放在来迎接的管家手中后在庄园中四处逛逛</div></div>'
+  +'<div class="tl-row"><div class="tl-time">17：30</div><div>夫人从花房回到房间接过女仆递过来的药</div></div>'
+  +'<div class="tl-row"><div class="tl-time">17：40</div><div>哈维在走廊和女仆相撞</div></div>'
+  +'<div class="tl-row"><div class="tl-time">17：50</div><div>管家迎接塞西尔</div></div>'
+  +'<div class="tl-row"><div class="tl-time">18：00</div><div>塞西尔去书房和老爷叙旧</div></div>'
+  +'<div class="tl-row"><div class="tl-time">18：30</div><div>你到达后老爷被管家叫了出去</div></div>'
+  +'<div class="tl-row"><div class="tl-time">19：00</div><div>晚宴开始，管家为众人斟上哈维的酒</div></div>'
+  +'<div class="tl-row"><div class="tl-time">19：40</div><div>夫人离席回房</div></div>'
+  +'<div class="tl-row"><div class="tl-time">19：50</div><div>夫人回来，哈维离席</div></div>'
+  +'<div class="tl-row"><div class="tl-time">20：30</div><div>晚宴结束，老爷和塞西尔去往书房</div></div>'
+  +'<div class="tl-row"><div class="tl-time">21：20</div><div>塞西尔离开书房时碰见了管家</div></div>'
+  +'<div class="tl-row"><div class="tl-time">22：40</div><div>夫人让女仆来书房找老爷，女仆发现老爷去世</div></div>',
+ unlockTimeTable:true,
+ options:[{t:'你已经知悉', next:76}]},
+
+76:{ text:'整合你已知悉的所有线索，请你判断杀死老爷的凶手：',
+ options:[
+  {t:'管家', next:'result'},
+  {t:'夫人', next:'result'},
+  {t:'女仆', next:'result'},
+  {t:'哈维', next:'result', flag:'caught2'},
+  {t:'塞西尔', next:'result'}
+ ]},
+
+77:{ text:'哈维皱着眉询问你为什么问这些，你将老爷给你的委托告知，哈维冷笑一声说原来就是因为这个，他讽刺老爷的道貌岸然，说是对不起旧友和旧友遗孀，实际上更像是整理过往文件时发现可能有什么东西脱离了他的掌控罢了，你听出了他对老爷的不满并——',
+ options:[{t:'察觉到他提前知道你被邀请而来', next:78}]},
+
+78:{ text:'在场的所有人都有可能是杀人凶手，更何况哈维有可能有过前科，你想起哈维带了瓶酒来到庄园，并在晚宴上被管家分给众人，但是酒已经被喝尽，你没有办法查看酒是否有问题，于是你——',
+ options:[
+  {t:'询问哈维带过来的酒是否有问题', next:79},
+  {t:'询问管家是否在酒中做了手脚', next:80},
+  {t:'想要搜哈维的身撞撞运气', next:81}
+ ]},
+
+79:{ text:'哈维听了这话矢口否认并怒骂你诽谤，他表示他确实带来酒过来，但一到达庄园就将酒给了管家，并且晚宴上除了你都喝了酒，其他人可没出什么问题，你——',
+ options:[
+  {t:'询问管家是否在酒中做了手脚', next:80},
+  {t:'暂时认为哈维没做什么手脚并查看其他线索', next:32},
+  {t:'想要搜哈维的身撞撞运气', next:81}
+ ]},
+
+80:{ text:'管家听到询问后连忙否认，他只负责保存酒，并且晚宴上大家都能看出那酒是没有开封的，到他手中什么样众人见到的就是什么样，你想了想确实如此——',
+ options:[{t:'相信管家的话并查看其他线索', next:32},{t:'还是有些怀疑但先查看其他线索', next:32}]},
+
+81:{ text:'你搜了哈维的身，在哈维的内兜里发现了被手帕包裹的药物，只看一眼就知道有很多片，无论你问什么哈维都沉默应对，你——',
+ options:[
+  {t:'使用【神秘道具】检测药物用途', next:'game:3'},
+  {t:'觉得哈维就算是想要给老爷下毒也用不上备这么多于是放下对哈维的怀疑', next:32},
+  {t:'问不出来话只好先看看其他线索', next:32}
+ ]},
+
+82:{ text:'你检测出这药物会诱发心脏病，会使得食入的人在短时间内心脏病发，你质问哈维为什么要随身带着这药物，哈维听到你检测出药效后一愣，犹豫了一会后承认他确实原本想要将药放在酒中，但管家说会在晚宴上将酒分给大家，他自己又不想死也不想杀其他人，只好计划落空，你——',
+ options:[
+  {t:'认为哈维说得有道理并查看其他线索', next:32},
+  {t:'想起哈维在晚宴中途离场', next:83},
+  {t:'认为还是有什么没挖掘出于是查看其他线索', next:32}
+ ]},
+
+83:{ text:'哈维说他只是想上厕所，并质问你他该如何在不在晚宴上的情况下将药给老爷服下，晚宴结束后他可就直接回到了房中再也没出来过，你——',
+ options:[{t:'暂时放下对哈维的怀疑并查看其他线索', next:32},{t:'保持对哈维的怀疑并查看其他线索', next:32}]},
+
+84:{ text:'你没有办法查看药物用途，你只好——',
+ options:[
+  {t:'觉得哈维就算是想要给老爷下毒也用不上备这么多于是暂时放下对哈维的怀疑', next:32},
+  {t:'问不出来话只好先看看其他线索', next:32}
+ ]}
+
+};
+
+/* =========================================================
+   答题渲染
+   ========================================================= */
+function updateProgress(){
+  const p = Math.min(state.answered.size / 20, 0.97);
+  $('#progressBar').style.width = (p * 100).toFixed(1) + '%';
+}
+
+function renderQuestion(qid){
+  const q = QUESTIONS[qid];
+  if(!q) return;
+
+  state.currentQ = qid;
+  state.answered.add(qid);
+  state.locked = false;
+  updateProgress();
+
+  // 隐藏线索
+  if(HIDDEN_ON_ENTER[qid]) state.hiddenClues.add(HIDDEN_ON_ENTER[qid]);
+
+  // 时间表解锁
+  if(q.unlockTimeTable) state.timeTableUnlocked = true;
+
+  // 可公开线索更新（先清除上次斜体）
+  eveningClues.forEach(v => v.isNew = false);
+  let updated = false;
+  if(CLUE_UPDATES[qid] && !appliedClueUpdates.has(qid)){
+    applyClueUpdate(qid);
+    appliedClueUpdates.add(qid);
+    updated = true;
+  }
+
+  $('#qText').textContent = q.text;
+  $('#qExtra').innerHTML = q.extra || '';
+
+  const opts = q.opts ? q.opts() : (q.options || []);
+  const box = $('#options');
+  box.innerHTML = '';
+  const letters = 'ABCDEFG';
+  const showLetter = opts.length > 1;
+
+  opts.forEach((opt, i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    if(showLetter){
+      const sp = document.createElement('span');
+      sp.className = 'letter';
+      sp.textContent = letters[i] + '.';
+      btn.appendChild(sp);
+    }
+    btn.appendChild(document.createTextNode(opt.t));
+    btn.addEventListener('click', ()=> handleChoose(opt, btn));
+    box.appendChild(btn);
+  });
+
+  $('#newClueNote').classList.toggle('show', updated);
+
+  const card = $('#qCard');
+  card.style.animation = 'none';
+  void card.offsetWidth;
+  card.style.animation = '';
+
+  $('#prevBtn').disabled = state.navStack.length === 0;
+}
+
+function handleChoose(opt, btn){
+  if(state.locked) return;
+  state.locked = true;
+  btn.classList.add('selected');
+
+  if(opt.flag) state.flags[opt.flag] = true;
+
+  setTimeout(()=>{
+    const next = opt.next;
+    if(typeof next === 'number'){
+      goToQuestion(next);
+    } else if(next === 'result'){
+      goToResult();
+    } else if(typeof next === 'string' && next.indexOf('end:') === 0){
+      showResult(next.slice(4));
+    } else if(typeof next === 'string' && next.indexOf('game:') === 0){
+      startSpecial(parseInt(next.slice(5), 10));
+    }
+  }, 400);
+}
+
+function goToQuestion(qid){
+  if(state.currentQ !== null) state.navStack.push(state.currentQ);
+  renderQuestion(qid);
+}
+
+$('#prevBtn').addEventListener('click', ()=>{
+  if(!state.navStack.length) return;
+  const prev = state.navStack.pop();
+  state.currentQ = prev;
+  renderQuestion(prev);
+});
+
+/* =========================================================
+   可公开线索面板
+   ========================================================= */
+function renderClueBody(){
+  let html = '';
+  INITIAL_CLUES.forEach(t=>{ html += '<div class="clue-item">' + esc(t) + '</div>'; });
+
+  html += '<div class="clue-head">【晚宴当天】</div>';
+  const sorted = Array.from(eveningClues.entries()).sort((a,b)=> a[0].localeCompare(b[0]));
+  sorted.forEach(([k,v])=>{
+    html += '<div class="clue-item' + (v.isNew ? ' is-new' : '') + '">' + esc(v.text) + '</div>';
+  });
+
+  if(state.timeTableUnlocked){
+    html += '<div class="clue-gap"></div>';
+    html += '<div class="clue-head">【时间表】</div>';
+    TIME_TABLE.forEach(t=>{ html += '<div class="clue-item">' + esc(t) + '</div>'; });
+  }
+  $('#clueBody').innerHTML = html;
+  state.clueViewed = true;
+}
+
+$('#clueBtn').addEventListener('click', ()=>{
+  renderClueBody();
+  $('#clueModal').classList.add('show');
+});
+$('#closeClue').addEventListener('click', ()=> $('#clueModal').classList.remove('show'));
+$('#clueModal').addEventListener('click', e=>{
+  if(e.target === $('#clueModal')) $('#clueModal').classList.remove('show');
+});
+
+/* =========================================================
+   神秘道具小游戏
+   ========================================================= */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let game = null;
+let gameRAFid = null;
+const keys = {};
+const GAME_CFG = { 1:{win:44,lose:45}, 2:{win:44,lose:46}, 3:{win:82,lose:84} };
+
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function rrect(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+
+function startSpecial(idx){
+  showScreen('screen-game');
+  $('#gameOverlay').classList.remove('show');
+  initGame(idx);
+}
+
+function initGame(idx){
+  const wrap = document.getElementById('gameWrap');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = wrap.getBoundingClientRect();
+  const W = rect.width || 360;
+  const H = rect.height || 340;
+
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  game = {
+    idx, W, H,
+    score: 38,
+    time: 12,
+    cannonX: W / 2,
+    cannonY: H - 26,
+    bullets: [],
+    obstacles: [],
+    ball: { x: W / 2, y: 56, r: 39, vx: 120 },
+    fireTimer: 0,
+    spawnTimer: 0,
+    last: performance.now(),
+    ended: false
+  };
+
+  if(gameRAFid) cancelAnimationFrame(gameRAFid);
+  gameRAFid = requestAnimationFrame(gameLoop);
+}
+
+function gameLoop(now){
+  if(!game || game.ended) return;
+  const dt = Math.min((now - game.last) / 1000, 0.05);
+  game.last = now;
+  updateGame(dt);
+  if(!game.ended) drawGame();
+  if(!game.ended) gameRAFid = requestAnimationFrame(gameLoop);
+}
+
+function updateGame(dt){
+  const g = game;
+
+  g.time -= dt;
+  if(g.time <= 0){ g.time = 0; endGame(false); return; }
+
+  if(keys['ArrowLeft']) g.cannonX -= 340 * dt;
+  if(keys['ArrowRight']) g.cannonX += 340 * dt;
+  g.cannonX = clamp(g.cannonX, 30, g.W - 30);
+
+  const b = g.ball;
+  b.x += b.vx * dt;
+  if(b.x - b.r < 0){ b.x = b.r; b.vx = Math.abs(b.vx); }
+  if(b.x + b.r > g.W){ b.x = g.W - b.r; b.vx = -Math.abs(b.vx); }
+
+  g.fireTimer += dt;
+  if(g.fireTimer >= 0.09){
+    g.fireTimer = 0;
+    g.bullets.push({ x: g.cannonX, y: g.cannonY - 22 });
+  }
+
+  for(let i = g.bullets.length - 1; i >= 0; i--){
+    const bu = g.bullets[i];
+    bu.y -= 620 * dt;
+    if(bu.y < -20) g.bullets.splice(i, 1);
+  }
+
+  g.spawnTimer += dt;
+  if(g.spawnTimer >= 0.75){
+    g.spawnTimer = 0;
+    g.obstacles.push({
+      x: 20 + Math.random() * (g.W - 40),
+      y: -18, r: 16,
+      vx: (Math.random() * 2 - 1) * 90,
+      vy: 100 + Math.random() * 60
+    });
+  }
+
+  for(let i = g.obstacles.length - 1; i >= 0; i--){
+    const o = g.obstacles[i];
+    o.x += o.vx * dt;
+    o.y += o.vy * dt;
+    if(o.x - o.r < 0){ o.x = o.r; o.vx = Math.abs(o.vx); }
+    if(o.x + o.r > g.W){ o.x = g.W - o.r; o.vx = -Math.abs(o.vx); }
+    if(o.y - o.r > g.H) g.obstacles.splice(i, 1);
+  }
+
+  for(let i = g.bullets.length - 1; i >= 0; i--){
+    const bu = g.bullets[i];
+    let hit = false;
+    const dx = bu.x - b.x, dy = bu.y - b.y;
+    if(dx*dx + dy*dy < b.r*b.r){ g.score -= 1; hit = true; }
+    if(!hit){
+      for(let j = g.obstacles.length - 1; j >= 0; j--){
+        const o = g.obstacles[j];
+        const ox = bu.x - o.x, oy = bu.y - o.y;
+        if(ox*ox + oy*oy < (o.r + 4) * (o.r + 4)){
+          g.score += 1; hit = true;
+          g.obstacles.splice(j, 1);
+          break;
+        }
+      }
+    }
+    if(hit) g.bullets.splice(i, 1);
+  }
+
+  if(g.score <= 0){ g.score = 0; endGame(true); }
+}
+
+function drawGame(){
+  const g = game;
+  ctx.clearRect(0, 0, g.W, g.H);
+
+  ctx.strokeStyle = 'rgba(201,162,39,.16)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, 44); ctx.lineTo(g.W, 44); ctx.stroke();
+
+  const b = g.ball;
+  const grd = ctx.createRadialGradient(b.x - b.r*0.35, b.y - b.r*0.35, b.r*0.1, b.x, b.y, b.r);
+  grd.addColorStop(0, '#f6e8b4');
+  grd.addColorStop(0.45, '#c9a227');
+  grd.addColorStop(1, '#4a2410');
+  ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+  ctx.fillStyle = grd; ctx.fill();
+  ctx.strokeStyle = 'rgba(240,220,150,.9)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#251a06';
+  ctx.font = '600 11px -apple-system,"PingFang SC",sans-serif';
+  ctx.fillText('神秘道具', b.x, b.y - 11);
+  ctx.font = 'bold 23px ui-monospace,Menlo,Consolas,monospace';
+  ctx.fillText(String(g.score), b.x, b.y + 12);
+
+  g.obstacles.forEach(o=>{
+    ctx.save(); ctx.translate(o.x, o.y);
+    const r = o.r;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.lineTo(r*0.88, -r*0.5);
+    ctx.lineTo(r*0.88, r*0.15);
+    ctx.quadraticCurveTo(r*0.88, r*0.85, 0, r);
+    ctx.quadraticCurveTo(-r*0.88, r*0.85, -r*0.88, r*0.15);
+    ctx.lineTo(-r*0.88, -r*0.5);
+    ctx.closePath();
+    const sg = ctx.createLinearGradient(0, -r, 0, r);
+    sg.addColorStop(0, '#8f3333');
+    sg.addColorStop(1, '#4a1616');
+    ctx.fillStyle = sg; ctx.fill();
+    ctx.strokeStyle = 'rgba(212,175,55,.8)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.restore();
+  });
+
+  g.bullets.forEach(bu=>{
+    const bg = ctx.createLinearGradient(0, bu.y, 0, bu.y + 14);
+    bg.addColorStop(0, '#fff5c8');
+    bg.addColorStop(1, 'rgba(201,162,39,0)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(bu.x - 2, bu.y, 4, 14);
+  });
+
+  const cx = g.cannonX, cy = g.cannonY;
+  ctx.fillStyle = '#7a6120';
+  rrect(ctx, cx - 22, cy - 8, 44, 22, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(212,175,55,.85)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#c9a227';
+  rrect(ctx, cx - 5, cy - 27, 10, 21, 4); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy - 2, 6, 0, Math.PI*2);
+  ctx.fillStyle = '#e6cf7a'; ctx.fill();
+
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#d4af37';
+  ctx.font = 'bold 17px ui-monospace,Menlo,Consolas,monospace';
+  ctx.fillText(Math.ceil(g.time) + 's', 12, 30);
+  ctx.textAlign = 'right';
+  ctx.fillText(String(g.score), g.W - 12, 30);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(232,224,208,.32)';
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.fillText('TIME', 28, 12);
+  ctx.fillText('SCORE', g.W - 36, 12);
+}
+
+function endGame(win){
+  const g = game;
+  if(!g || g.ended) return;
+  g.ended = true;
+  if(gameRAFid) cancelAnimationFrame(gameRAFid);
+  drawGame();
+
+  const ov = $('#gameOverlay');
+  const cfg = GAME_CFG[g.idx];
+
+  $('#gmTitle').textContent = win ? '解析成功' : '解析失败';
+  $('#gmText').textContent = win ? '神秘道具已收入囊中。' : '时间耗尽，道具仍在迷雾之中。';
+
+  const btns = $('#gmBtns');
+  btns.innerHTML = '';
+
+  if(win){
+    const b = document.createElement('button');
+    b.textContent = '已获得神秘道具';
+    b.addEventListener('click', ()=>{
+      ov.classList.remove('show');
+      game = null;
+      showScreen('screen-quiz');
+      goToQuestion(cfg.win);
+    });
+    btns.appendChild(b);
+  } else {
+    const giveUp = document.createElement('button');
+    giveUp.textContent = '放弃';
+    giveUp.addEventListener('click', ()=>{
+      ov.classList.remove('show');
+      game = null;
+      showScreen('screen-quiz');
+      goToQuestion(cfg.lose);
+    });
+    const retry = document.createElement('button');
+    retry.textContent = '再来一次';
+    retry.addEventListener('click', ()=>{
+      ov.classList.remove('show');
+      initGame(g.idx);
+    });
+    btns.appendChild(giveUp);
+    btns.appendChild(retry);
+  }
+  ov.classList.add('show');
+}
+
+function moveCannonTo(clientX){
+  if(!game || game.ended) return;
+  const rect = canvas.getBoundingClientRect();
+  game.cannonX = clamp(clientX - rect.left, 30, game.W - 30);
+}
+
+let pointerDown = false;
+canvas.addEventListener('pointerdown', e=>{ pointerDown = true; moveCannonTo(e.clientX); });
+canvas.addEventListener('pointermove', e=>{ if(pointerDown) moveCannonTo(e.clientX); e.preventDefault(); });
+canvas.addEventListener('pointerup', ()=>{ pointerDown = false; });
+canvas.addEventListener('pointercancel', ()=>{ pointerDown = false; });
+canvas.addEventListener('pointerleave', ()=>{ pointerDown = false; });
+canvas.addEventListener('touchmove', e=> e.preventDefault(), { passive:false });
+
+document.addEventListener('keydown', e=>{
+  if(!game || game.ended) return;
+  if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ keys[e.key] = true; e.preventDefault(); }
+});
+document.addEventListener('keyup', e=>{
+  if(e.key === 'ArrowLeft' || e.key === 'ArrowRight') keys[e.key] = false;
+});
+
+/* =========================================================
+   结果数据
+   ========================================================= */
+const RESULTS = {
+'远遁客':{ num:'I', title:'远遁客', sub:'明哲保身',
+ text:'你察觉到庄园中的暗流涌动，在思考过后决定将定金归还并离开这个是非之地。你对真相并不关心，也没有让自己陷进那场由旧怨组成的漩涡，甚至因为将定金退还而斩断最后一丝纠葛，你在夜色中收拾行囊匆匆离去，书房中的尸体、晚宴上的酒、夫人和女仆的低语和管家复杂的眼神全部都被你留在身后，明哲保身并不是懦弱，而是精通处世之道的智慧。夜色茫茫、月明星稀，你迎着反射出月光的雪色加快了脚步。'},
+'夜奔行':{ num:'II', title:'夜奔行', sub:'逃之夭夭',
+ text:'你敏锐地察觉到庄园中的暗流涌动，连夜带着老爷给的定金离开这里。你不在乎未破的案件和新生的疑云，趁着所有人还在惊魂未定之时踏进夜色，委托人出了意外使你的委托中止，索性这座庄园的主人足够大方，即使是定金也足够让你有资本离开不安定的生活，你可以用这笔钱做你想做的事、追寻你想实现的理想，有时你也感到微妙的愧疚，这笔钱有些不光彩，但你不会再回来。夜风灌进衣领，你攥紧了定金，脚步越来越快。'},
+'残灯探':{ num:'III', title:'残灯探', sub:'雾里看花',
+ text:'你留在哈顿庄园，却只勉强侦破两案中的其中一个案件，你没有找到任何关键性的线索，只能靠着零碎的直觉拼凑真相。你知道自己指认对了一个，却怎么也无法解释另一个人的死亡究竟是如何，残灯如豆，照不亮那具尸体身上的全部秘密，最终、只能让那些真的假的全部留在这一晚，夫人替死去的老爷给你结清了尾款，你愧疚地攥紧了，走在离开的路上时你回头望了一眼。晨雾在半空中弥漫，你隐约看到了这座庄园的轮廓，却怎么也无法看清全貌。'},
+'见迷雾':{ num:'IV', title:'见迷雾', sub:'只差毫厘',
+ text:'你把现场翻了个底朝天，最终却只侦破两个案件中的其中一案，你找到了绝大多数线索，可差的那几条终究是对你而言的关键性线索。你在书房中反复推演，明明已经触及到真相的边缘，却因为一丁点的细节没能将两个案件同时钉死，你拿着夫人给你结清的尾款离去，带着不甘和歉疚，回去后你仔细回忆着拿到的所有线索，或许终有一天你能够理清在这里留下的遗憾。你因差的那一毫一厘踏入迷雾，然后用尽全力寻找着离开的出口。'},
+'窥斑者':{ num:'V', title:'窥斑者', sub:'一知半解',
+ text:'你费尽心思从那些人口中套着情报，但获得的线索依旧不全，只侦破两案中的其中一案。你像是在管中窥豹，知道每个人大致做过什么，却拼不出完整的兽形，旧账、报纸、日历，还有那些疑似凶手的人们说出的话语，每一条都指向不同方向，你抓住了一条，却放过了更多，夫人给你结清了尾款，你总觉得手中的钱有些烫手，庄园大门关闭，将所有的未知都封存在其中。你看见了部分真相，可就连离全部真相距离有多远都不得而知。'},
+'近案人':{ num:'VI', title:'近案人', sub:'差之毫厘',
+ text:'你收集线索的能力一流，在你的询问中所有的线索都被你找到，但你无法将这些完全地拼凑在一起，只侦破了两个案件中的其中一案。你手握着供词反复推演，偏偏在最后指认时差之毫厘，完整的线索链被你用错了地方，你站在距离真相最近的位置，却让另一个真相从指缝中溜走，证据越齐、错误便越显刺眼，你最终还是收下了夫人执意给你结清的尾款。老爷的尸体从书房中移出，但你临走时还是反复看向那处地毯，未尽的真相沉甸甸地压在你心里。'},
+'空手判':{ num:'VII', title:'空手判', sub:'料事如神',
+ text:'你糊里糊涂地查验了所有人，但没有收集到任何线索，即便如此，你却凭借着惊人的直觉将两案的凶手全部指认出来。你利用了你那细碎的对话和眼神、用天赐般的判断力，众人惊讶于你的判断，既没有办法反驳，又找不到足够的证据支持，整件事对于你而言是一个圈，你站在终点旁边的那个点上，走过去的路程既是最远也是最近，你拿着夫人结清的报酬，在惊叹于自己的幸运中内心惴惴不安。没有证据支撑的正确是否是正确，下一次、幸运还会眷顾你吗？'},
+'定案者':{ num:'VIII', title:'定案者', sub:'十拿九稳',
+ text:'你留在庄园中询问了每一个人，线索解锁了绝大部分，并将两个案件的真凶都准确指认。物证和时间线相互咬合，证据链虽然并未到达滴水不漏的程度，却已经足够将凶手钉死让其没有狡辩的余地，将近二十年前的悬案和今夜书房中的死亡并排而放，所有人的旧怨各自归位，你指认的姿态十拿九稳，庄园里发生的事和埃利奥特遗孀的心愿都有了交代，你安心地接下夫人给你结清的尾款从容离去。这不是一次最完美的破案，却足以算得上是一场漂亮的胜利。'},
+'破雾显':{ num:'IX', title:'破雾显', sub:'拨云见日',
+ text:'你努力地分辨众人的每一句陈述，虽然抓住的线索不够多，但每一条都指引着你准确地指向真凶。你像是在迷雾中摸索，手上有一条结实的绳索，你顺着绳索一步步走出这团迷雾，最终站在旧案与今日案件的真凶面前，清晰地看到那凶手的面容并大声指认，他没办法反驳，因为你所拿到的线索足够让你字字珠玑，你收下夫人给你结清的尾款，那些未寻找出的线索不必在意。破雾显形，靠得不只是证据，还有把碎片串成真相的能力。'},
+'全知者':{ num:'X', title:'全知者', sub:'水落石出',
+ text:'你留在庄园中，从众人的叙述中收集到了全部的线索，靠着这完美的收集将凶手完美地全部指认。所有的碎片在你手中拼凑出完整的图景，埃利奥特的死亡与今夜老爷的尸体重合在一起，你像是跨过了将近二十年的时光，在岁月的长河中用极其凌厉的目光注视着凶手，水落石出的那一刻，书房中的人们屏息凝神，你是这里唯一的全知者，从夫人手中接过本就该属于你的尾款。庄园的夜晚终于过去，所有的阴暗全部被完整地留在了天亮之前。'},
+'空手客':{ num:'XI', title:'空手客', sub:'一无所获',
+ text:'你留在庄园想尽一份力，但你被那些细碎的言语弄得昏昏沉沉，不仅没有得到任何线索，也没有正确指认任一案件的凶手。所有的物证在你眼前翻过，却像是隔着层纱、什么也看不清，你空手而来，离开时依旧两手空空，老爷的死因没有答案，埃利奥特的冤情也不了了之，你无法心安理得地接下夫人强行塞到你怀中的尾款，抱着那些钱财迷茫地离开庄园，你知道自己错得离谱，却说不出到底错在了哪里。你匆匆离去、一步没停，你不敢回头看向这座封存着你未知的真相的庄园。'},
+'迷途者':{ num:'XII', title:'迷途者', sub:'扑朔迷离',
+ text:'你几乎将这里的秘密翻了个底朝天，从众人的话语中得知了绝大多数线索，却始终没能指认出任何一案的凶手。你握着那些证据，手指指向错误的人，或许你是被哪一条线索带偏，又或许是你无法将细碎的线索拼接在一起，明知所有人的动机和动向，你手握地图走向迷雾更深之处，扑朔迷离的案件、你无法不对自己的能力产生怀疑，夫人将尾款强硬地送到你手中，你抱着钱款跌跌撞撞离去。知道得越多、越能察觉到自己结论的错误。'},
+'盲眼探':{ num:'XIII', title:'盲眼探', sub:'盲人摸象',
+ text:'你留在庄园中想要侦破一切，但你只从众人的口中得到了少量线索，也并未指认出任何一个案件的真凶。你摸着线索的一角，就以为是全部的真相，可每一处都只是一部分而已，你没有将所有的部分完全解锁，也没有办法将手中的线索拼凑成完整图景，你不知道那些指代着什么，也不知道该如何面对夫人强行塞进你手中的尾款，只能带着几个零碎的印象无助地深陷迷雾之中。你抱着钱落荒而逃，你甚至无法给庄园中的人留下更多用于破案的线索。'},
+'空网客':{ num:'XIV', title:'空网客', sub:'功亏一篑',
+ text:'你留在了庄园，通过众人的话语得到了所有线索，却并未指认出任何一个案件的真凶。所有的证据摆到你面前，交错相织形成一张完美的网、你用它网在了真凶的旁边，你明明应该已经看见了有什么在网中翻动，可拉起来后只有水光，这一瞬的挫败比一无所获更重，因为你拥有了全部材料，却没有能力将这些材料拼凑在一起，夫人给你结清了尾款，你所搜集到的一切都可以被二次利用，他们会用你的线索继续破案，而你被排除在外。希望它们会发挥作用，你落寞地想。'}
+};
+
+/* 1B / 1C 直接结局不接真相页 */
+const NO_TRUTH_ENDINGS = ['远遁客','夜奔行'];
+
+function computeResultKey(){
+  const caught = (state.flags.caught1 ? 1 : 0) + (state.flags.caught2 ? 1 : 0);
+  const n = state.clueViewed ? clueCount() : 0;
+  if(caught === 2){
+    if(n >= 25) return '全知者';
+    if(n >= 18) return '定案者';
+    if(n >= 1) return '破雾显';
+    return '空手判';
+  }
+  if(caught === 1){
+    if(n >= 25) return '近案人';
+    if(n >= 18) return '见迷雾';
+    if(n >= 1) return '窥斑者';
+    return '残灯探';
+  }
+  if(n >= 25) return '空网客';
+  if(n >= 18) return '迷途者';
+  if(n >= 1) return '盲眼探';
+  return '空手客';
+}
+
+function goToResult(){ showResult(computeResultKey()); }
+
+function showResult(key){
+  const r = RESULTS[key];
+  if(!r) return;
+
+  const caught = (state.flags.caught1 ? 1 : 0) + (state.flags.caught2 ? 1 : 0);
+  const n = state.clueViewed ? clueCount() : 0;
+  const isNoTruth = NO_TRUTH_ENDINGS.indexOf(key) >= 0;
+
+  const inner = $('#resInner');
+  inner.innerHTML =
+    '<div class="res-kicker">CASE CLOSED</div>' +
+    '<h2 class="res-title">' + r.title + '</h2>' +
+    '<div class="res-sub">' + r.sub + '</div>' +
+    '<div class="res-divider"></div>' +
+    '<p class="res-text">' + r.text + '</p>' +
+    '<div class="res-stats">线索收集 ' + n + ' / 25　·　真凶指认 ' + caught + ' / 2</div>' +
+    '<div class="res-badge">' + r.num + '</div>' +
+    (isNoTruth ? '' : '<div class="center"><button class="btn-gold" id="toTruth">查看真相</button></div>');
+
+  showScreen('screen-result');
+
+  if(!isNoTruth){
+    $('#toTruth').addEventListener('click', ()=> showScreen('screen-truth1'));
+  }
+}
+
+/* =========================================================
+   真相页数据
+   ========================================================= */
+const TRUTH_TIMELINE = [
+  ['16：30','女仆趁着其他人在忙晚宴时去往配药室，在路上她碰见了管家，借口说夫人的安睡药见底，实际上是配出一份或许能诱发心脏病的药片。女仆配出的数量并非常规要配的50颗，而是今天夫人该吃过药后应该剩的38颗。'],
+  ['17：00','管家迎接哈维，哈维手中还拎着只剩了一丁点的酒，酒里已经溶了能够诱发心脏病的药片，他说来的过程中没忍住把要送老爷的酒喝了，一副吊儿郎当的模样，管家面上不动声色，在哈维提出想四处转转时同意了。'],
+  ['17：20','哈维在宅子中随意转了转。'],
+  ['17：30','夫人从花房中回到房间，女仆将配的药递给夫人，夫人将其和原瓶中的安睡药对调，安睡药被装进不重要的空瓶中，由女仆揣在兜里找时机扔掉。'],
+  ['17：40','四处转悠的哈维和急匆匆走在路上的女仆相撞，他听到女仆身上传来药片在药瓶中晃荡的声响。'],
+  ['17：50','塞西尔到了，管家迎接塞西尔。'],
+  ['18：00','塞西尔去书房找了老爷，既然被邀请了就想要谈一谈关于旧账的事，老爷把话题岔开说不着急，如果塞西尔能够配合他叙叙旧，旧账的事好说。'],
+  ['18：30','管家说你（侦探）来了，老爷让塞西尔休息会他去迎接贵客。塞西尔发现老爷翻出来曾经一起在投资行的文件，他看到了曾经造纸厂失火后，管家承认他哥哥醉酒上工的报道。'],
+  ['18：50','老爷和你谈完了，你得知自己的任务是调查一件将近二十年前的案子，虽然很有难度，但你还是接下了任务，并决定这两天先从那两位旧友身上旁敲侧击一下。'],
+  ['19：00','所有人入席，在管家要为大家斟酒的时候，哈维掏出那剩下的酒，说是不好意思但却像理所应当那般直接给老爷和自己分了两杯，再倒不出多余的一滴，但哈维性格就这样，塞西尔也没多说什么。'],
+  ['19：40','夫人离席，说是到了该吃安睡药的时候，老爷没多说什么。实际上，夫人人生中第一次做这样的坏事，她难免觉得心慌，只是回房间中看了一眼药瓶里的药，确认没出什么问题。'],
+  ['19：50','夫人很快就回来了，哈维一副醉醺醺的模样，他说自己喝多了想上厕所，来之前他只想着让老爷喝过酒就好了，但当知道夫人有吃安睡药的习惯后他改变了主意，决定去将夫人的药调换，原本药瓶中的“安睡药”被他倒出来揣进了兜里。'],
+  ['20：30','饭吃得差不多了，老爷先行离席，塞西尔还惦记着旧账跟着离开，而你因为在场没有认识的人，也顺势回到老爷给你安排的客房，客房桌面上放着老爷想给你的部分资料。'],
+  ['21：00','塞西尔一直在书房中和老爷在一起，他一直想着聊一聊旧账的事，但被老爷拖着聊了很久莫名其妙的旧事，终于，他忍不住了，强行将话题扯回旧账。'],
+  ['21：20','两人就着之前老爷毫无预兆地从投资行撤资一事爆发出激烈争执，老爷本就心脏不好，这场争执更是催化了哈维给他喝进的药，他忽然表情痛苦倒地，请求塞西尔帮他拿救急的药物，可是塞西尔正在气头上，他并未理会老爷的请求直接推门离开，正巧碰上管家，塞西尔提起当年他哥哥的旧事，管家沉默片刻后和他一起离开，当作什么都不知道。'],
+  ['21：30','老爷去世。'],
+  ['22：40','夫人迟迟等不到回房的老爷，这让她有些焦急，她让女仆去找一找、催一催老爷，女仆推开书房的门后看到老爷的尸体没忍住爆发出一声尖叫。']
+];
+
+const PEOPLE = [
+  ['老爷','死者，身体和名声都不是很好。控制欲强，不能允许有什么事脱离他的掌控，想彻查十几年前的事也是因为这个。'],
+  ['哈维','十几年前激情杀人的凶手，导致老爷死亡的直接凶手。'],
+  ['夫人','和老爷没有感情，曾经将全部的心神都放在女仆和儿子身上，在儿子去世之后被老爷逼着生二胎，她看清了这个老男人冷血无情的本质心灰意冷。她迫切地想要离婚，但老爷不同意，于是她安排女仆将自己的安睡药换成诱发心脏病的药，她能猜到今天的晚宴会牵扯过多，老爷大概率会因此而失眠。'],
+  ['女仆','小时候被当作奴隶卖掉，幸好遇见了夫人，那时候的夫人尚且年轻，刚刚嫁入大户人家，还存着些少女的烂漫，夫人捡到女仆后把她当作自己妹妹那样关照。在这个家中，女仆只忠心于夫人，为了照顾好夫人她自学了不少东西，见到夫人因丧子而伤心欲绝后决定帮助夫人除掉老爷。'],
+  ['塞西尔','对哈维和埃利奥特的事不知情，哈维离开后投资行只剩老爷和他，为了拯救投资行，他对老爷利诱管家的事知情，对此他觉得良心不安但也没有阻止，因老爷突然撤资一直对他怀有怨气。被邀请而来是因为老爷想从他这里问出什么线索。']
+];
+
+function buildTruthPages(){
+  $('#truthTimeline').innerHTML = TRUTH_TIMELINE.map(([t,d])=>
+    '<div class="tl-item"><div class="tl-dot"></div><div class="tl-t">' + t + '</div><div class="tl-d">' + d + '</div></div>'
+  ).join('');
+  $('#peopleList').innerHTML = PEOPLE.map(([n,d])=>
+    '<div class="p-card"><div class="p-name">' + n + '</div><div class="p-desc">' + d + '</div></div>'
+  ).join('');
+}
+
+/* =========================================================
+   导航
+   ========================================================= */
+function tryGate(){
+  const v = $('#gateInput').value.trim();
+  if(v === '8023'){
+    $('#gateErr').textContent = '';
+    showScreen('screen-intro');
+  } else {
+    $('#gateErr').textContent = '激活码错误';
+    $('#gateInput').value = '';
+    $('#gateInput').focus();
+  }
+}
+$('#gateBtn').addEventListener('click', tryGate);
+$('#gateInput').addEventListener('keydown', e=>{ if(e.key === 'Enter') tryGate(); });
+
+function resetState(){
+  state.flags = { caught1:false, caught2:false };
+  state.hiddenClues = new Set();
+  state.answered = new Set();
+  state.navStack = [];
+  state.currentQ = null;
+  state.locked = false;
+  state.timeTableUnlocked = false;
+  state.clueViewed = false;
+
+  eveningClues.clear();
+  Object.keys(INITIAL_EVENING).forEach(k=> eveningClues.set(k, { text: INITIAL_EVENING[k], isNew:false }));
+  appliedClueUpdates.clear();
+
+  $('#progressBar').style.width = '0%';
+  $('#gateInput').value = '';
+}
+
+$('#startBtn').addEventListener('click', ()=>{
+  showScreen('screen-quiz');
+  state.currentQ = null;
+  state.navStack = [];
+  renderQuestion(1);
+});
+
+$('#truthNext1').addEventListener('click', ()=> showScreen('screen-truth2'));
+$('#truthNext2').addEventListener('click', ()=> showScreen('screen-truth3'));
+$('#truthNext3').addEventListener('click', ()=> showScreen('screen-truth4'));
+$('#restartBtn').addEventListener('click', ()=>{
+  resetState();
+  showScreen('screen-intro');
+});
+
+/* 初始化 */
+buildTruthPages();
+document.addEventListener('dblclick', e=> e.preventDefault(), { passive:false });
+</script>
+</body>
+</html>
